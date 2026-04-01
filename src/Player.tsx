@@ -34,15 +34,16 @@ export function Player() {
         setIsAttacking(true)
         setTimeout(() => setIsAttacking(false), 500) // Punch animation takes a bit
         
-        const pPos = playerPos.current
-        useGameStore.getState().mobs.forEach(mob => {
-          const dx = mob.position[0] - pPos.x
-          const dz = mob.position[2] - pPos.z
-          const dist = Math.sqrt(dx * dx + dz * dz)
-          if (dist < 4) {
-            useGameStore.getState().hitMob(mob.id, 50)
-          }
-        })
+        setTimeout(() => {
+          const pPos = playerPos.current
+          useGameStore.getState().mobs.forEach(mob => {
+            const mobVec = new THREE.Vector3(mob.position[0], mob.position[1], mob.position[2])
+            const dist = mobVec.distanceTo(pPos)
+            if (dist < 4) {
+              useGameStore.getState().hitMob(mob.id, 50)
+            }
+          })
+        }, 250) // Hit connects halfway through the punch
       }
     }
     
@@ -69,6 +70,7 @@ export function Player() {
 
     // Calculate custom gravity and up vector
     const planets = [
+      { pos: new THREE.Vector3(0, -200, 0), radius: 200 },
       { pos: new THREE.Vector3(200, 300, -400), radius: 50 },
       { pos: new THREE.Vector3(-300, 500, 200), radius: 80 },
       { pos: new THREE.Vector3(100, 800, 500), radius: 120 },

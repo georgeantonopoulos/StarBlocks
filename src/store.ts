@@ -12,6 +12,7 @@ export interface Mob {
   id: string
   position: [number, number, number]
   health: number
+  hitTime?: number
 }
 
 interface GameState {
@@ -60,6 +61,14 @@ interface GameState {
 
 const generateId = () => Math.random().toString(36).substring(2, 9)
 
+const getSurfacePos = (x: number, z: number, yOffset = 0.5): [number, number, number] => {
+  const yBase = -200 + Math.sqrt(40000 - x * x - z * z)
+  const nx = x / 200
+  const ny = (yBase + 200) / 200
+  const nz = z / 200
+  return [x + nx * yOffset, yBase + ny * yOffset, z + nz * yOffset]
+}
+
 export const useGameStore = create<GameState>((set, get) => ({
   inventory: {
     metal: 0,
@@ -69,20 +78,20 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
   blocks: [
     // Initial blocks
-    { id: generateId(), type: 'laserSword', position: [-20, 0.5, 0] },
-    { id: generateId(), type: 'metal', position: [0, 0.5, 20] },
-    { id: generateId(), type: 'metal', position: [5, 0.5, 25] },
-    { id: generateId(), type: 'metal', position: [-5, 0.5, 22] },
-    { id: generateId(), type: 'metal', position: [10, 0.5, 20] },
-    { id: generateId(), type: 'metal', position: [-10, 0.5, 25] },
-    { id: generateId(), type: 'engine', position: [0, 0.5, -20] },
-    { id: generateId(), type: 'engine', position: [5, 0.5, -25] },
-    { id: generateId(), type: 'engine', position: [-5, 0.5, -22] },
+    { id: generateId(), type: 'laserSword', position: getSurfacePos(-20, 0) },
+    { id: generateId(), type: 'metal', position: getSurfacePos(0, 20) },
+    { id: generateId(), type: 'metal', position: getSurfacePos(5, 25) },
+    { id: generateId(), type: 'metal', position: getSurfacePos(-5, 22) },
+    { id: generateId(), type: 'metal', position: getSurfacePos(10, 20) },
+    { id: generateId(), type: 'metal', position: getSurfacePos(-10, 25) },
+    { id: generateId(), type: 'engine', position: getSurfacePos(0, -20) },
+    { id: generateId(), type: 'engine', position: getSurfacePos(5, -25) },
+    { id: generateId(), type: 'engine', position: getSurfacePos(-5, -22) },
   ],
   mobs: [
-    { id: generateId(), position: [-30, 0.5, 10], health: 100 },
-    { id: generateId(), position: [-35, 0.5, -10], health: 100 },
-    { id: generateId(), position: [-25, 0.5, 0], health: 100 },
+    { id: generateId(), position: getSurfacePos(-30, 10), health: 100 },
+    { id: generateId(), position: getSurfacePos(-35, -10), health: 100 },
+    { id: generateId(), position: getSurfacePos(-25, 0), health: 100 },
   ],
   shipParts: {
     metal: 0,
@@ -94,7 +103,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   message: 'Welcome! Collect Metal (South) and Engines (North). Find the Laser Sword (West).',
 
   gameMode: 'walking',
-  shipPosition: [0, 2, 0],
+  shipPosition: getSurfacePos(0, 0, 0.1),
   shipRotation: [0, 0, 0, 1],
   shipUpgrades: { hyperdrive: false, plasmaCannon: false, shields: false },
 
@@ -110,7 +119,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return { inventory: { ...state.inventory, laserSword: true }, message: 'Acquired Laser Sword! Click to attack.' }
     }
     return { 
-      inventory: { ...state.inventory, [type]: state.inventory[type as keyof typeof state.inventory] + 1 },
+      inventory: { ...state.inventory, [type]: (state.inventory[type as keyof typeof state.inventory] as number) + 1 },
       message: `Collected ${type} block!`
     }
   }),
@@ -137,7 +146,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   })),
 
   hitMob: (id, damage) => set((state) => {
-    const mobs = state.mobs.map(m => m.id === id ? { ...m, health: m.health - damage } : m)
+    const mobs = state.mobs.map(m => m.id === id ? { ...m, health: m.health - damage, hitTime: Date.now() } : m)
     const deadMobs = mobs.filter(m => m.health <= 0)
     
     // Spawn metal when mob dies
@@ -173,7 +182,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         inventory: {
           ...state.inventory,
           [costType]: state.inventory[costType] - costAmount,
-          [type]: state.inventory[type as keyof typeof state.inventory] + 1
+          [type]: (state.inventory[type as keyof typeof state.inventory] as number) + 1
         },
         message: `Bought ${type} for ${costAmount} ${costType}!`
       }

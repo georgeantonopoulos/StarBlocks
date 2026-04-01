@@ -40,7 +40,7 @@ export function Game() {
           // Recall ship
           state.exitShip(
             [0, 1, 0],
-            [0, 2, 0],
+            [0, 0.1, 0],
             [0, 0, 0, 1]
           )
           state.setMessage("Ship recalled to pad.")
@@ -75,7 +75,7 @@ export function Game() {
           <Mobs />
         </Physics>
         
-        <EffectComposer disableNormalPass>
+        <EffectComposer>
           <Bloom luminanceThreshold={0.5} mipmapBlur intensity={0.15} />
           <Vignette eskil={false} offset={0.1} darkness={1.1} />
         </EffectComposer>
@@ -92,7 +92,7 @@ export function Game() {
         ) : (
           <>
             FLYING MODE<br/>
-            W/S to Thrust • Arrows to Steer • E to Exit
+            W/S to Thrust • Space/Shift to Lift/Descend • Arrows to Steer • E to Exit
           </>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { useGameStore } from './store'
-import { useEffect } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Shield, Zap, Box, Rocket } from 'lucide-react'
 
 export function UI() {
@@ -9,6 +9,17 @@ export function UI() {
   const setMessage = useGameStore(s => s.setMessage)
   const shipParts = useGameStore(s => s.shipParts)
   const shipUpgrades = useGameStore(s => s.shipUpgrades)
+  
+  const [flash, setFlash] = useState(false)
+  const prevHealth = useRef(health)
+
+  useEffect(() => {
+    if (health < prevHealth.current) {
+      setFlash(true)
+      setTimeout(() => setFlash(false), 200)
+    }
+    prevHealth.current = health
+  }, [health])
 
   useEffect(() => {
     if (message) {
@@ -19,6 +30,9 @@ export function UI() {
 
   return (
     <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-between">
+      {/* Damage Flash */}
+      <div className={`absolute inset-0 bg-red-500 transition-opacity duration-200 ${flash ? 'opacity-30' : 'opacity-0'}`} />
+      
       {/* Top Bar */}
       <div className="flex justify-between items-start">
         {/* Health */}
